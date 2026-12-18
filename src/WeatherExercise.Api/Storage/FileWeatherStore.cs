@@ -39,7 +39,7 @@ public sealed class FileWeatherStore : IWeatherStore
             await using var stream = File.OpenRead(path);
             return await JsonSerializer.DeserializeAsync<DailyWeather>(stream, JsonOptions, cancellationToken);
         }
-        catch (Exception ex) when (ex is JsonException or IOException)
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
             // A corrupt or unreadable file should not break the request; fetch fresh data instead.
             _logger.LogWarning(ex, "Ignoring unreadable cached weather file {Path}.", path);

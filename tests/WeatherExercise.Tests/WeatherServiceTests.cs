@@ -27,6 +27,14 @@ public class WeatherServiceTests
         }
     }
 
+    private sealed class ReadOnlyStore : IWeatherStore
+    {
+        public Task<DailyWeather?> TryGetAsync(DateOnly date, CancellationToken ct = default) =>
+            Task.FromResult<DailyWeather?>(null);
+        public Task SaveAsync(DateOnly date, DailyWeather weather, CancellationToken ct = default) =>
+            throw new UnauthorizedAccessException("Access to the path is denied.");
+    }
+
     private sealed class FakeClient : IWeatherClient
     {
         public List<DateOnly> Calls { get; } = new();
@@ -86,6 +94,16 @@ public class WeatherServiceTests
 
         Assert.Equal(WeatherSource.Api, report.Entries[0].Source);
         Assert.True(store.Items.ContainsKey(new DateOnly(2020, 7, 13)));
+    }
+
+    [Fact]
+    public async Task StoreWithoutWriteAccess_StillReturnsFetchedWeather()
+    {
+        var service = CreateService(new FakeDatesReader("Jul-13-2020"), new ReadOnlyStore(), new FakeClient());
+
+        var report = await service.GetReportAsync();
+
+        Assert.Equal(WeatherStatus.Ok, report.Entries[0].Status);
     }
 
     [Fact]

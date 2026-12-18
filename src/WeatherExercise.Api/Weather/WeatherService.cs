@@ -106,7 +106,7 @@ public sealed class WeatherService : IWeatherService
         {
             await _store.SaveAsync(date, result.Weather!, cancellationToken);
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // The data is still good for this response even if it couldn't be cached.
             _logger.LogWarning(ex, "Could not store weather for {Date}.", isoDate);
