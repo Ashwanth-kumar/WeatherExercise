@@ -1,0 +1,69 @@
+using System.Globalization;
+using System.Text.Json;
+using WeatherExercise.Api.Weather;
+
+namespace WeatherExercise.Api.Storage;
+
+/// <summary>
+/// Stores one JSON file per date, e.g. weather-data/2021-02-27.json.
+/// Historical weather does not change, so a stored file is reused instead of calling the API again.
+/// Only successful results are stored; failures are retried on the next request.
+/// </summary>
+public sealed class FileWeatherStore : IWeatherStore
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    };
+
+    private readonly string _directory;
+    private readonly ILogger<FileWeatherStore> _logger;
+
+    public FileWeatherStore(string directory, ILogger<FileWeatherStore> logger)
+    {
+        _directory = directory;
+        _logger = logger;
+    }
+
+    public async Task<DailyWeather?> TryGetAsync(DateOnly date, CancellationToken cancellationToken = default)
+    {
+        var path = GetPath(date);
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            await using var stream = File.OpenRead(path);
+            return await JsonSerializer.DeserializeAsync<DailyWeather>(stream, JsonOptions, cancellationToken);
+        }
+        catch (Exception ex) when (ex is JsonException or IOException)
+        {
+            // A corrupt or unreadable file should not break the request; fetch fresh data instead.
+            _logger.LogWarning(ex, "Ignoring unreadable cached weather file {Path}.", path);
+            return null;
+        }
+    }
+
+    public async Task SaveAsync(DateOnly date, DailyWeather weather, CancellationToken cancellationToken = default)
+    {
+        Directory.CreateDirectory(_directory);
+
+        var path = GetPath(date);
+        var tempPath = path + ".tmp";
+
+        // Write to a temp file first, then move it into place, so a crash mid-write
+        // never leaves a half-written JSON file behind.
+        await using (var stream = File.Create(tempPath))
+        {
+            await JsonSerializer.SerializeAsync(stream, weather, JsonOptions, cancellationToken);
+        }
+
+        File.Move(tempPath, path, overwrite: true);
+    }
+
+    internal string GetPath(DateOnly date) =>
+        Path.Combine(_directory, date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".json");
+}

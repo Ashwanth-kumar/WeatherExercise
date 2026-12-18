@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>WeatherExercise.Api</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Cached API responses are runtime data, not source. -->
+    <Content Remove="weather-data\**" />
+    <None Remove="weather-data\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="WeatherExercise.Tests" />
+  </ItemGroup>
+
+</Project>

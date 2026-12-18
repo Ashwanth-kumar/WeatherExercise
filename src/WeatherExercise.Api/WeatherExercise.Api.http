@@ -1,0 +1,5 @@
+@host = http://localhost:5162
+
+### Weather for all dates in dates.txt
+GET {{host}}/api/weather
+Accept: application/json
