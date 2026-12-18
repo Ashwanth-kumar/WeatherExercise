@@ -66,6 +66,12 @@ public sealed class FileWeatherStore : IWeatherStore
 
             File.Move(tempPath, path, overwrite: true);
         }
+        catch (Exception ex) when ((ex is IOException or UnauthorizedAccessException) && File.Exists(path))
+        {
+            // On Windows, another request moving the same date into place at the same moment makes
+            // this move fail. That request wrote the same data, so the file we wanted is already there.
+            _logger.LogDebug(ex, "Another request already stored {Path}.", path);
+        }
         finally
         {
             File.Delete(tempPath); // no-op when the move succeeded
