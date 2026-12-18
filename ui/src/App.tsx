@@ -101,8 +101,9 @@ export default function App() {
             <div className="alert alert-warning" role="note">
               <strong>Skipped {state.report.invalidDates.length} invalid date(s):</strong>
               <ul>
-                {state.report.invalidDates.map((d) => (
-                  <li key={d.input}>
+                {state.report.invalidDates.map((d, i) => (
+                  // The same bad line can appear twice in dates.txt, so the input alone isn't a unique key.
+                  <li key={i}>
                     <code>{d.input}</code> – {d.error}
                   </li>
                 ))}
