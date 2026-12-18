@@ -19,6 +19,9 @@ public sealed class WeatherService : IWeatherService
     // Keep concurrent calls to the free public API small and polite.
     private const int MaxConcurrentRequests = 4;
 
+    // Recent days in the archive are provisional and can still change.
+    private const int MinDaysBeforeCaching = 7;
+
     private readonly IDatesFileReader _datesReader;
     private readonly IDateParser _dateParser;
     private readonly IWeatherStore _store;
@@ -102,6 +105,11 @@ public sealed class WeatherService : IWeatherService
                 null, null, null, null, null, result.Error);
         }
 
+        if (!IsSafeToCache(date, result.Weather!))
+        {
+            return ToEntry(parsed.RawInput, result.Weather!, WeatherSource.Api);
+        }
+
         try
         {
             await _store.SaveAsync(date, result.Weather!, cancellationToken);
@@ -114,6 +122,16 @@ public sealed class WeatherService : IWeatherService
 
         return ToEntry(parsed.RawInput, result.Weather!, WeatherSource.Api);
     }
+
+    /// <summary>
+    /// Stored files are reused forever, so only keep data that won't change: every value present,
+    /// and the date old enough that Open-Meteo has replaced its provisional numbers with final ones.
+    /// </summary>
+    private static bool IsSafeToCache(DateOnly date, DailyWeather weather) =>
+        weather.MinTemperature is not null &&
+        weather.MaxTemperature is not null &&
+        weather.Precipitation is not null &&
+        date <= DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-MinDaysBeforeCaching);
 
     private static WeatherEntry ToEntry(string input, DailyWeather weather, string source) =>
         new(input, weather.Date, WeatherStatus.Ok, source,

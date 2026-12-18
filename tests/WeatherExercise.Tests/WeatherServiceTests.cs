@@ -39,13 +39,23 @@ public class WeatherServiceTests
     {
         public List<DateOnly> Calls { get; } = new();
         public HashSet<DateOnly> FailingDates { get; } = new();
+        public HashSet<DateOnly> MissingPrecipitationDates { get; } = new();
 
         public Task<WeatherFetchResult> GetDailyWeatherAsync(DateOnly date, CancellationToken ct = default)
         {
             lock (Calls) { Calls.Add(date); }
-            return Task.FromResult(FailingDates.Contains(date)
-                ? WeatherFetchResult.Failure("Weather API returned 503")
-                : WeatherFetchResult.Success(Weather(date)));
+            if (FailingDates.Contains(date))
+            {
+                return Task.FromResult(WeatherFetchResult.Failure("Weather API returned 503"));
+            }
+
+            var weather = Weather(date);
+            if (MissingPrecipitationDates.Contains(date))
+            {
+                weather = weather with { Precipitation = null };
+            }
+
+            return Task.FromResult(WeatherFetchResult.Success(weather));
         }
     }
 
@@ -94,6 +104,34 @@ public class WeatherServiceTests
 
         Assert.Equal(WeatherSource.Api, report.Entries[0].Source);
         Assert.True(store.Items.ContainsKey(new DateOnly(2020, 7, 13)));
+    }
+
+    [Fact]
+    public async Task PartialData_IsReturnedButNotStored()
+    {
+        var store = new InMemoryStore();
+        var client = new FakeClient();
+        client.MissingPrecipitationDates.Add(new DateOnly(2020, 7, 13));
+        var service = CreateService(new FakeDatesReader("Jul-13-2020"), store, client);
+
+        var report = await service.GetReportAsync();
+
+        Assert.Equal(WeatherStatus.Ok, report.Entries[0].Status);
+        Assert.Null(report.Entries[0].Precipitation);
+        Assert.Empty(store.Items);
+    }
+
+    [Fact]
+    public async Task RecentDate_IsReturnedButNotStored()
+    {
+        var store = new InMemoryStore();
+        var yesterday = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+        var service = CreateService(new FakeDatesReader(yesterday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)), store, new FakeClient());
+
+        var report = await service.GetReportAsync();
+
+        Assert.Equal(WeatherStatus.Ok, report.Entries[0].Status);
+        Assert.Empty(store.Items);
     }
 
     [Fact]
