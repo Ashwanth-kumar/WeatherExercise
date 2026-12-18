@@ -37,7 +37,9 @@ dotnet run
 ```
 
 Then open <http://localhost:5162/api/weather>. Results are written to
-`src/WeatherExercise.Api/weather-data/<yyyy-MM-dd>.json`.
+`src/WeatherExercise.Api/weather-data/<latitude>_<longitude>_<units>/<yyyy-MM-dd>.json`
+(for the default settings, `weather-data/32.78_-96.8_fahrenheit_inch/`), so changing the location or
+units in `appsettings.json` never reuses data stored for the old ones.
 
 ## Run the UI
 

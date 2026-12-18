@@ -19,9 +19,12 @@ builder.Services.AddSingleton<IDateParser, DateParser>();
 builder.Services.AddSingleton<IDatesFileReader>(sp =>
     new DatesFileReader(ResolvePath(sp.GetRequiredService<IOptions<WeatherOptions>>().Value.DatesFilePath)));
 builder.Services.AddSingleton<IWeatherStore>(sp =>
-    new FileWeatherStore(
-        ResolvePath(sp.GetRequiredService<IOptions<WeatherOptions>>().Value.DataDirectory),
-        sp.GetRequiredService<ILogger<FileWeatherStore>>()));
+{
+    var options = sp.GetRequiredService<IOptions<WeatherOptions>>().Value;
+    return new FileWeatherStore(
+        Path.Combine(ResolvePath(options.DataDirectory), options.CacheFolderName()),
+        sp.GetRequiredService<ILogger<FileWeatherStore>>());
+});
 
 builder.Services.AddHttpClient<IWeatherClient, OpenMeteoClient>((sp, client) =>
 {

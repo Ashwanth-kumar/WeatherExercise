@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace WeatherExercise.Api.Weather;
 
 /// <summary>
@@ -27,4 +29,15 @@ public sealed class WeatherOptions
 
     /// <summary>Extra attempts after the first one for transient failures (network errors, 5xx, 429).</summary>
     public int MaxRetries { get; set; } = 2;
+
+    /// <summary>
+    /// Sub-folder of <see cref="DataDirectory"/> for the current location and units, e.g.
+    /// "32.78_-96.8_fahrenheit_inch", so changing any of them never serves data stored for the old ones.
+    /// </summary>
+    public string CacheFolderName() =>
+        string.Join('_',
+            Latitude.ToString(CultureInfo.InvariantCulture),
+            Longitude.ToString(CultureInfo.InvariantCulture),
+            TemperatureUnit,
+            PrecipitationUnit);
 }

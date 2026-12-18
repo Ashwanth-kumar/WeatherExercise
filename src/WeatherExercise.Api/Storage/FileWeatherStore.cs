@@ -5,7 +5,7 @@ using WeatherExercise.Api.Weather;
 namespace WeatherExercise.Api.Storage;
 
 /// <summary>
-/// Stores one JSON file per date, e.g. weather-data/2021-02-27.json.
+/// Stores one JSON file per date in the given folder, e.g. weather-data/32.78_-96.8_fahrenheit_inch/2021-02-27.json.
 /// Historical weather does not change, so a stored file is reused instead of calling the API again.
 /// Only successful results are stored; failures are retried on the next request.
 /// </summary>
