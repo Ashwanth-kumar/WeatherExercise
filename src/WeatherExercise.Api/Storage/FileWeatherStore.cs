@@ -52,16 +52,24 @@ public sealed class FileWeatherStore : IWeatherStore
         Directory.CreateDirectory(_directory);
 
         var path = GetPath(date);
-        var tempPath = path + ".tmp";
+        // Unique per write, so two requests saving the same date don't share a temp file.
+        var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
 
         // Write to a temp file first, then move it into place, so a crash mid-write
         // never leaves a half-written JSON file behind.
-        await using (var stream = File.Create(tempPath))
+        try
         {
-            await JsonSerializer.SerializeAsync(stream, weather, JsonOptions, cancellationToken);
-        }
+            await using (var stream = File.Create(tempPath))
+            {
+                await JsonSerializer.SerializeAsync(stream, weather, JsonOptions, cancellationToken);
+            }
 
-        File.Move(tempPath, path, overwrite: true);
+            File.Move(tempPath, path, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(tempPath); // no-op when the move succeeded
+        }
     }
 
     internal string GetPath(DateOnly date) =>

@@ -30,6 +30,17 @@ public sealed class FileWeatherStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ConcurrentSavesOfSameDate_DoNotFailOrLeaveTempFiles()
+    {
+        var weather = new DailyWeather("2022-06-02", "Dallas, TX", 75.1, 96.3, 0.0, "°F", "inch", DateTimeOffset.UtcNow);
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => _store.SaveAsync(Date, weather))));
+
+        Assert.NotNull(await _store.TryGetAsync(Date));
+        Assert.Empty(Directory.GetFiles(_directory, "*.tmp"));
+    }
+
+    [Fact]
     public async Task Get_WhenFileMissing_ReturnsNull()
     {
         Assert.Null(await _store.TryGetAsync(Date));
