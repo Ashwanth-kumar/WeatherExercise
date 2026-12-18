@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace WeatherExercise.Api.Dates;
 
 /// <summary>
@@ -9,7 +11,7 @@ public sealed record DateParseResult(string RawInput, DateOnly? Date, string? Er
     public bool IsValid => Date is not null;
 
     /// <summary>ISO 8601 date (yyyy-MM-dd), or null when the input was invalid.</summary>
-    public string? IsoDate => Date?.ToString("yyyy-MM-dd");
+    public string? IsoDate => Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     public static DateParseResult Valid(string raw, DateOnly date) => new(raw, date, null);
 
